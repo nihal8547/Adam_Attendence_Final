@@ -5,6 +5,7 @@ const withPWA = withPWAInit({
   disable: process.env.NODE_ENV === "development",
   register: true,
   skipWaiting: true,
+  fallbacks: { document: "/offline" },
   workboxOptions: {
     exclude: [
       /dynamic-css-manifest\.json$/,
@@ -20,6 +21,9 @@ const withPWA = withPWAInit({
             !entry.url.includes("dynamic-css-manifest") &&
             !entry.url.includes("middleware-manifest")
         );
+        // Kept on the phone from the first visit, so the app and the QR code open without internet.
+        const revision = Date.now().toString();
+        for (const url of ["/my-qr", "/login"]) manifest.push({ url, revision, size: 0 });
         return { manifest, warnings: [] };
       },
     ],

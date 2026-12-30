@@ -25,7 +25,10 @@ import {
   Building2,
   ExternalLink,
   Webhook,
+  QrCode,
+  ScanLine,
 } from "lucide-react";
+import { loadQrSetup } from "../../lib/attendanceQr";
 import Badge from "../../components/ui/Badge";
 import { TrackingProvider, useTracking } from "../../providers/TrackingProvider";
 
@@ -44,6 +47,8 @@ const sections: NavSection[] = [
   {
     title: "OPERATIONS",
     items: [
+      ["My QR Code", "/my-qr", <QrCode size={16} key="14" />, ["EMPLOYEE", "DRIVER", "SUPERVISOR", "ADMIN"]],
+      ["Scan Attendance", "/scan", <ScanLine size={16} key="15" />, ["DRIVER", "SUPERVISOR", "ADMIN"]],
       ["Workforce Attendance", "/admin/attendance", <Calendar size={16} key="4" />, ["ADMIN", "SUPERVISOR"]],
       ["My Attendance", "/employee/attendance", <Clock size={16} key="5" />, ["EMPLOYEE", "SUPERVISOR", "ADMIN"]],
       ["Driver Attendance", "/driver/attendance", <Truck size={16} key="6" />, ["DRIVER", "ADMIN"]],
@@ -123,6 +128,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setIsMobileOpen(false);
   }, [pathname]);
+
+  // Keep the QR key on the phone, so "My QR Code" opens without internet even if it was never opened before.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) loadQrSetup(userId).catch(() => {});
+  }, [userId]);
 
   if (loading) {
     return (

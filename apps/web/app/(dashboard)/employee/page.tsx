@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import PunchAction from "../../../components/PunchAction";
+import MyQrCode from "../../../components/MyQrCode";
+import { loadQrSetup, savedQrSetup } from "../../../lib/attendanceQr";
 import UserGuard from "../../../components/UserGuard";
 import api from "../../../lib/api";
 import { useAuth } from "../../../providers/AuthProvider";
@@ -25,6 +27,18 @@ export default function EmployeeWorkdayPage() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [attendance, setAttendance] = useState<any[]>([]);
   const { user } = useAuth();
+  const [selfPunch, setSelfPunch] = useState<boolean | null>(null);
+
+  // Employees show a QR code instead of the punch button, unless the admin turned the button on.
+  useEffect(() => {
+    if (!user) return;
+    if (user.role !== "EMPLOYEE") return setSelfPunch(true);
+    const saved = savedQrSetup(user.id);
+    if (saved) setSelfPunch(saved.selfPunch);
+    loadQrSetup(user.id)
+      .then((setup) => setSelfPunch(setup.selfPunch))
+      .catch(() => setSelfPunch((now) => now ?? false));
+  }, [user]);
 
   useEffect(() => {
     const fetchJobs = async () => {
@@ -186,8 +200,12 @@ export default function EmployeeWorkdayPage() {
         {/* Punch In / Out Action Panel */}
         <Card className="space-y-4">
           <CardHeader
-            title="Time Clock & Geofence Verification"
-            subtitle="Record your shift arrival or departure with biometric & GPS verification."
+            title={selfPunch === false ? "My Attendance QR Code" : "Time Clock & Geofence Verification"}
+            subtitle={
+              selfPunch === false
+                ? "Your driver or supervisor scans this code when you arrive and when you leave."
+                : "Record your shift arrival or departure with biometric & GPS verification."
+            }
             action={
               <Link
                 href="/employee/attendance"
@@ -197,9 +215,9 @@ export default function EmployeeWorkdayPage() {
               </Link>
             }
           />
-          {user && (
+          {user && selfPunch !== null && (
             <div className="pt-2">
-              <PunchAction userId={user.id} />
+              {selfPunch ? <PunchAction userId={user.id} /> : <MyQrCode user={user} />}
             </div>
           )}
         </Card>

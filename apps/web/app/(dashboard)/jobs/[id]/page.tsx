@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import api from "../../../../lib/api";
 import { getCurrentCoordinates, reverseGeocode, calculateDistanceMeters } from "../../../../lib/geolocation";
+import { loadQrSetup, savedQrSetup } from "../../../../lib/attendanceQr";
 import UserGuard from "../../../../components/UserGuard";
 import dynamic from "next/dynamic";
 
@@ -145,6 +146,8 @@ export default function JobDetailsPage() {
     userRole: string;
   } | null>(null);
   const [markAttendanceOnStart, setMarkAttendanceOnStart] = useState(true);
+  // Employees who are marked by QR code cannot punch in from here.
+  const [selfPunch, setSelfPunch] = useState(true);
   const [startNotes, setStartNotes] = useState("");
   const [isStartingTask, setIsStartingTask] = useState(false);
   const [startSuccessSummary, setStartSuccessSummary] = useState<{
@@ -230,7 +233,12 @@ export default function JobDetailsPage() {
 
   const handleStartTaskClick = async () => {
     setStartNotes("");
-    setMarkAttendanceOnStart(true);
+    const me = JSON.parse(localStorage.getItem("user") || "null");
+    const canPunch =
+      me?.role !== "EMPLOYEE" ||
+      (await loadQrSetup(me.id).then((setup) => setup.selfPunch).catch(() => savedQrSetup(me.id)?.selfPunch ?? false));
+    setSelfPunch(canPunch);
+    setMarkAttendanceOnStart(canPunch);
     setShowStartConfirm(true);
     await fetchStartTaskContext();
   };
@@ -699,7 +707,7 @@ export default function JobDetailsPage() {
                     Note: Already punched in at <strong>{startAttendanceInfo.lastPunchSite || "previous site"}</strong> ({startAttendanceInfo.lastPunchTime}).
                   </div>
                 )}
-                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: 600, color: "#14532d", cursor: "pointer" }}>
+                {selfPunch ? <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: 600, color: "#14532d", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={markAttendanceOnStart}
@@ -708,7 +716,11 @@ export default function JobDetailsPage() {
                     style={{ width: "16px", height: "16px", accentColor: "#16a34a" }}
                   />
                   Mark Attendance (Punch In) at this GPS location
-                </label>
+                </label> : (
+                  <div style={{ fontSize: "13px", color: "#14532d" }}>
+                    Starting the task does not punch you in. Show your QR code to your driver or supervisor.
+                  </div>
+                )}
               </div>
 
               {/* Optional Pre-Start Notes */}

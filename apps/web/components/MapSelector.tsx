@@ -14,7 +14,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-function LocationPicker({ position, setPosition }: { position: [number, number] | null, setPosition: (pos: [number, number]) => void }) {
+function LocationPicker({ position, radius, setPosition }: { position: [number, number] | null, radius: number, setPosition: (pos: [number, number]) => void }) {
   useMapEvents({
     click(e) {
       setPosition([e.latlng.lat, e.latlng.lng]);
@@ -25,7 +25,7 @@ function LocationPicker({ position, setPosition }: { position: [number, number] 
       <Marker position={position} />
       <Circle 
         center={position} 
-        radius={1000} 
+        radius={radius} 
         pathOptions={{ color: "#2563eb", fillColor: "#3b82f6", fillOpacity: 0.15, weight: 2, dashArray: "6, 6" }} 
       />
     </>
@@ -43,7 +43,7 @@ function MapUpdater({ center, setPosition }: { center: [number, number] | null, 
   return null;
 }
 
-export default function MapSelector({ onLocationSelect, externalCenter }: { onLocationSelect: (lat: number, lng: number) => void, externalCenter?: [number, number] | null }) {
+export default function MapSelector({ onLocationSelect, externalCenter, radius = 1000 }: { onLocationSelect: (lat: number, lng: number) => void, externalCenter?: [number, number] | null, radius?: number }) {
   // Default to Doha, Qatar
   const [position, setPosition] = useState<[number, number] | null>(null);
   
@@ -60,7 +60,7 @@ export default function MapSelector({ onLocationSelect, externalCenter }: { onLo
           subdomains={["mt0", "mt1", "mt2", "mt3"]}
           maxZoom={20}
         />
-        <LocationPicker position={position} setPosition={setPosition} />
+        <LocationPicker position={position} radius={radius} setPosition={setPosition} />
         <MapUpdater center={externalCenter || null} setPosition={setPosition} />
       </MapContainer>
     </div>

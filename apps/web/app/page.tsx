@@ -1,2 +1,3 @@
 import { redirect } from 'next/navigation';
-export default function Home(){ redirect('/admin'); }
+// The login page sends people who are signed in to the first page for their role.
+export default function Home(){ redirect('/login'); }

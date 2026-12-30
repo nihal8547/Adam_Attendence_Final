@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import api from "../lib/api";
+import { forgetQrSetups } from "../lib/attendanceQr";
 
 type User = {
   id: string;
@@ -27,14 +28,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const fetchUser = async () => {
       const token = localStorage.getItem("token");
       if (token) {
+        // Open with the person who signed in last, so the app also starts without internet.
+        try {
+          const saved = JSON.parse(localStorage.getItem("user") || "null");
+          if (saved?.id && saved?.role) {
+            setUser(saved);
+            setLoading(false);
+          }
+        } catch {
+          // The server's answer below fills it in.
+        }
         try {
           const res = await api.get("/auth/me");
           setUser(res.data);
           localStorage.setItem("user", JSON.stringify(res.data));
-        } catch (error) {
+        } catch (error: any) {
           console.error("Failed to fetch user:", error);
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          // Only the server's own refusal ends the session. No internet or a server restart does not.
+          if (error.response?.status === 401 || error.response?.status === 404) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            setUser(null);
+          }
         }
       }
       setLoading(false);
@@ -52,6 +67,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    forgetQrSetups();
     setUser(null);
     window.location.href = "/login";
   };

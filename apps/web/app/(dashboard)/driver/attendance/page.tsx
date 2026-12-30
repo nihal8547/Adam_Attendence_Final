@@ -3,6 +3,7 @@
 import Link from "next/link";
 import React, { useState, useEffect } from "react";
 import api from "../../../../lib/api";
+import { punchedByText } from "../../../../lib/attendanceQr";
 import UserGuard from "../../../../components/UserGuard";
 import { PageHeader } from "../../../../components/ui/PageHeader";
 import { StatCard } from "../../../../components/ui/StatCard";
@@ -26,6 +27,8 @@ type Record = {
   punchedAt: string;
   site: string | null;
   locationText: string | null;
+  method: "SELF" | "QR" | "MANUAL" | null;
+  markedBy: { name: string; role: string } | null;
 };
 
 export default function DriverAttendancePage() {
@@ -96,6 +99,7 @@ export default function DriverAttendancePage() {
                 <TableHeaderCell>Date</TableHeaderCell>
                 <TableHeaderCell>Time</TableHeaderCell>
                 <TableHeaderCell>Status Event</TableHeaderCell>
+                <TableHeaderCell>Punched By</TableHeaderCell>
                 <TableHeaderCell>Assigned Route Site</TableHeaderCell>
                 <TableHeaderCell>GPS Verified Location</TableHeaderCell>
               </TableRow>
@@ -103,12 +107,12 @@ export default function DriverAttendancePage() {
             <TableBody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-sm text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-sm text-slate-400">
                     Loading driver punch records...
                   </td>
                 </tr>
               ) : records.length === 0 ? (
-                <EmptyTableRow colSpan={5} message="No driver punch records found." />
+                <EmptyTableRow colSpan={6} message="No driver punch records found." />
               ) : (
                 records.map((r) => (
                   <TableRow key={r.id}>
@@ -131,6 +135,9 @@ export default function DriverAttendancePage() {
                       <Badge variant={r.type === "PUNCH_IN" ? "success" : "neutral"}>
                         {r.type === "PUNCH_IN" ? "Route Departure" : "Return / Clock Out"}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-700">
+                      {punchedByText(r.markedBy && { ...r.markedBy, method: r.method }) || "Self"}
                     </TableCell>
                     <TableCell className="text-xs text-slate-700">{r.site || "—"}</TableCell>
                     <TableCell className="text-xs text-slate-500 max-w-xs truncate">

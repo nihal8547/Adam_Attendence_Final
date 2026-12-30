@@ -2,6 +2,15 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../config/prisma";
 import { z } from "zod";
 import { dispatchWebhook } from "../services/webhook.service";
+import { selfPunchAllowed } from "../services/attendance-qr.service";
+
+const SELF_PUNCH_OFF = {
+  code: "SELF_PUNCH_OFF",
+  error: "Your attendance is marked by QR code. Show your QR code to a driver or supervisor.",
+};
+
+const punchedBy = (r: any) =>
+  r?.markedBy ? { name: r.markedBy.name, role: r.markedBy.role, method: r.method } : null;
 
 export const punchSchema = z.object({
   body: z.object({
@@ -34,10 +43,15 @@ export const punch = async (req: Request, res: Response, next: NextFunction) => 
     const { type, latitude, longitude, site, locationText, timestamp } = req.body;
     const userId = req.user?.id;
 
+    if (!(await selfPunchAllowed(req.user?.role))) {
+      return res.status(409).json(SELF_PUNCH_OFF);
+    }
+
     const record = await prisma.attendanceRecord.create({
       data: {
         userId,
         type,
+        method: "SELF",
         latitude: latitude != null ? parseFloat(latitude.toString()) : null,
         longitude: longitude != null ? parseFloat(longitude.toString()) : null,
         site: site || null,
@@ -79,12 +93,17 @@ export const sync = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { records } = req.body;
     const userId = req.user?.id;
+
+    if (!(await selfPunchAllowed(req.user?.role))) {
+      return res.status(409).json(SELF_PUNCH_OFF);
+    }
     
     const createdRecords = await prisma.$transaction(
       records.map((r: any) => prisma.attendanceRecord.create({
         data: {
           userId,
           type: r.type,
+          method: "SELF",
           latitude: r.latitude != null ? parseFloat(r.latitude.toString()) : null,
           longitude: r.longitude != null ? parseFloat(r.longitude.toString()) : null,
           site: r.site || null,
@@ -104,7 +123,10 @@ export const getAllAttendance = async (req: Request, res: Response, next: NextFu
   try {
     const limit = req.query.limit ? Math.min(500, Math.max(1, parseInt(req.query.limit as string))) : 200;
     const attendance = await prisma.attendanceRecord.findMany({
-      include: { user: { select: { id: true, name: true, email: true, role: true } } },
+      include: {
+        user: { select: { id: true, name: true, email: true, role: true } },
+        markedBy: { select: { name: true, role: true } },
+      },
       orderBy: { punchedAt: "desc" },
       take: limit
     });
@@ -120,6 +142,7 @@ export const getMyAttendance = async (req: Request, res: Response, next: NextFun
     const limit = req.query.limit ? Math.min(200, Math.max(1, parseInt(req.query.limit as string))) : 100;
     const attendance = await prisma.attendanceRecord.findMany({
       where: { userId },
+      include: { markedBy: { select: { name: true, role: true } } },
       orderBy: { punchedAt: "desc" },
       take: limit
     });
@@ -163,7 +186,10 @@ export const getAttendanceSummary = async (req: Request, res: Response, next: Ne
           lte: todayEnd,
         },
       },
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: {
+        user: { select: { id: true, name: true, role: true } },
+        markedBy: { select: { name: true, role: true } },
+      },
       orderBy: { punchedAt: "asc" }
     });
 
@@ -212,6 +238,8 @@ export const getAttendanceSummary = async (req: Request, res: Response, next: Ne
         user: up.user,
         clockInTime: inTime,
         clockOutTime: outTime,
+        clockInBy: punchedBy(up.in),
+        clockOutBy: punchedBy(up.out),
         durationStr: durationStr,
         overtimeStr: overtimeStr,
         location: up.in ? up.in.locationText || 'Location logged' : '-',
@@ -281,6 +309,7 @@ export const getUserAttendanceDetails = async (req: Request, res: Response, next
     // Fetch all records for this user (could limit by date range in future)
     const records = await prisma.attendanceRecord.findMany({
       where: { userId },
+      include: { markedBy: { select: { name: true, role: true } } },
       orderBy: { punchedAt: "asc" }
     });
 
@@ -337,6 +366,8 @@ export const getUserAttendanceDetails = async (req: Request, res: Response, next
         date: formattedDate,
         checkin: inTime,
         checkout: outTime,
+        checkinBy: punchedBy(data.in),
+        checkoutBy: punchedBy(data.out),
         workHours: formatMs(data.durationMs),
         overtime: formatMs(otMs),
         note: data.notes.length > 0 ? data.notes[data.notes.length - 1] : '-'

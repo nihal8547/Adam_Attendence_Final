@@ -20,6 +20,7 @@ type SystemConfig = {
   weeklyReports: boolean;
   smsAlerts: boolean;
   appUpdates: boolean;
+  workerSelfPunch: boolean;
 };
 
 export default function SettingsPage() {
@@ -131,6 +132,28 @@ export default function SettingsPage() {
                   required
                 />
               </div>
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="Employee Attendance"
+                subtitle="How employees are punched in and out"
+              />
+              <label className="flex items-start justify-between gap-4 p-3 rounded-lg border border-slate-200 hover:bg-slate-50/50 cursor-pointer transition-colors">
+                <div className="space-y-0.5">
+                  <div className="text-sm font-medium text-slate-950">Let employees punch themselves</div>
+                  <div className="text-xs text-slate-500">
+                    Off: a driver or supervisor scans the employee&apos;s QR code, only inside the radius of the assigned job.
+                    On: employees also get the punch button, which allows punches from outside the site.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={config.workerSelfPunch}
+                  onChange={(e) => setConfig({ ...config, workerSelfPunch: e.target.checked })}
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-black focus:ring-black accent-black cursor-pointer"
+                />
+              </label>
             </Card>
 
             <Card>

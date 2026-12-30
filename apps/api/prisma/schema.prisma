@@ -25,6 +25,13 @@ enum AttendanceType {
   PUNCH_OUT
 }
 
+/// How a punch was made. Empty on punches from before QR attendance and from the external API.
+enum PunchMethod {
+  SELF
+  QR
+  MANUAL
+}
+
 enum JobStatus {
   PENDING
   ASSIGNED
@@ -51,7 +58,8 @@ model User {
   department String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  attendance AttendanceRecord[]
+  attendance AttendanceRecord[] @relation("UserAttendance")
+  punchesMarked AttendanceRecord[] @relation("MarkedAttendance")
   jobsCreated Job[] @relation("CreatedJobs")
   assignments JobAssignment[]
   locations LocationPing[]
@@ -67,7 +75,14 @@ model AttendanceRecord {
   longitude Float?
   locationText String?
   site String?
-  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  jobId String?
+  method PunchMethod?
+  markedById String?
+  distanceMeters Int?
+  accuracyMeters Float?
+  user User @relation("UserAttendance",fields:[userId],references:[id],onDelete:Cascade)
+  markedBy User? @relation("MarkedAttendance",fields:[markedById],references:[id],onDelete:SetNull)
+  job Job? @relation(fields:[jobId],references:[id],onDelete:SetNull)
   createdAt DateTime @default(now())
   @@index([userId,punchedAt])
 }
@@ -95,6 +110,7 @@ model Job {
   locationName String?
   latitude Float?
   longitude Float?
+  radiusMeters Int @default(1000)
   scopeComplete    Boolean?
   scopePendingReason String?
   createdById String
@@ -104,6 +120,7 @@ model Job {
   checklists ChecklistItem[]
   complaints Complaint[]
   supplementary SupplementaryRow[]
+  attendance AttendanceRecord[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status,priority,dueDate])
@@ -171,6 +188,8 @@ model SystemConfig {
   weeklyReports   Boolean  @default(true)
   smsAlerts       Boolean  @default(false)
   appUpdates      Boolean  @default(true)
+  /// Off: employees are marked only by QR scan or by a driver or supervisor.
+  workerSelfPunch Boolean  @default(false)
   updatedAt       DateTime @updatedAt
 }
 

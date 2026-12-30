@@ -32,6 +32,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     locationName: "",
     latitude: "",
     longitude: "",
+    radiusMeters: "1000",
     assignedUserIds: [] as string[]
   });
 
@@ -68,6 +69,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
           locationName: job.locationName || "",
           latitude: job.latitude ? job.latitude.toString() : "",
           longitude: job.longitude ? job.longitude.toString() : "",
+          radiusMeters: String(job.radiusMeters ?? 1000),
           assignedUserIds: job.assignments?.map((a: any) => a.user.id) || []
         });
 
@@ -120,6 +122,8 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       
       if (payload.longitude) payload.longitude = parseFloat(payload.longitude);
       else delete payload.longitude;
+
+      payload.radiusMeters = Number(payload.radiusMeters);
 
       await api.put(`/jobs/${id}`, payload);
       router.push("/admin/jobs");
@@ -296,7 +300,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "12px", marginBottom: "14px" }}>
                 <div>
                   <label style={{ fontSize: "12px", fontWeight: 500, color: "#64748b", display: "block", marginBottom: "4px" }}>Latitude (GPS)</label>
                   <input 
@@ -321,12 +325,27 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                     style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }} 
                   />
                 </div>
+                <div>
+                  <label htmlFor="radiusMeters" style={{ fontSize: "12px", fontWeight: 500, color: "#64748b", display: "block", marginBottom: "4px" }}>Attendance Radius (metres)</label>
+                  <input 
+                    type="number" 
+                    id="radiusMeters"
+                    name="radiusMeters" 
+                    required
+                    min={30}
+                    max={5000}
+                    step={1}
+                    value={formData.radiusMeters} 
+                    onChange={handleChange} 
+                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }} 
+                  />
+                </div>
               </div>
               
               <label style={{ fontSize: "14px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
                 Pin Location on Map
               </label>
-              <MapSelector onLocationSelect={handleLocationSelect} externalCenter={mapCenter} />
+              <MapSelector onLocationSelect={handleLocationSelect} externalCenter={mapCenter} radius={Number(formData.radiusMeters) || 0} />
               <div style={{ marginTop: "9px", fontSize: "13px", color: "#64748b" }}>
                 {formData.latitude && formData.longitude 
                   ? `Selected GPS Coordinates: ${formData.latitude}, ${formData.longitude}` 

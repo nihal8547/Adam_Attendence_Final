@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import api from "../../../../lib/api";
+import { PunchedBy, punchedByText } from "../../../../lib/attendanceQr";
 import UserGuard from "../../../../components/UserGuard";
 import { useRouter } from "next/navigation";
 import jsPDF from "jspdf";
@@ -43,6 +44,8 @@ type AttendanceSummary = {
     clockOutTime: string;
     durationStr: string;
     overtimeStr: string;
+    clockInBy?: PunchedBy;
+    clockOutBy?: PunchedBy;
     location: string;
     note: string;
   }[];
@@ -52,6 +55,24 @@ type AttendanceSummary = {
     away: { dayOff: number; timeOff: number };
   };
 };
+
+/** Who punched the person in and out. Two different drivers may do one shift. */
+function PunchedByLines({ row }: { row: { clockInBy?: PunchedBy; clockOutBy?: PunchedBy } }) {
+  const lines = [
+    ["In by", punchedByText(row.clockInBy)],
+    ["Out by", punchedByText(row.clockOutBy)],
+  ].filter(([, by]) => by);
+  if (lines.length === 0) return null;
+  return (
+    <div className="mt-1 space-y-0.5 text-[11px] text-slate-500">
+      {lines.map(([label, by]) => (
+        <div key={label}>
+          {label} <span className="font-medium text-slate-700">{by}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminAttendancePage() {
   const router = useRouter();
@@ -145,7 +166,7 @@ export default function AdminAttendancePage() {
     const dateLabel = selectedDate.toISOString().split("T")[0];
 
     // Build CSV rows
-    const headers = ["Employee Name", "Employee ID", "Role", "Status", "Clock In", "Clock Out", "Duration", "Overtime", "Location", "Notes"];
+    const headers = ["Employee Name", "Employee ID", "Role", "Status", "Clock In", "Clock Out", "Duration", "Overtime", "Punched In By", "Punched Out By", "Location", "Notes"];
     const rows = filteredData.map((row) => {
       const isAbsent = row.clockInTime === "--:--" || row.clockInTime === "-";
       const isLate = !isAbsent && row.clockInTime > "09:00 AM";
@@ -159,6 +180,8 @@ export default function AdminAttendancePage() {
         row.clockOutTime,
         row.durationStr,
         row.overtimeStr || "-",
+        punchedByText(row.clockInBy) || "Self",
+        row.clockOutTime === "-" ? "-" : punchedByText(row.clockOutBy) || "Self",
         row.location || "-",
         row.note || "-",
       ];
@@ -375,6 +398,7 @@ export default function AdminAttendancePage() {
                       <span>{row.durationStr}</span>
                     </div>
                   </div>
+                  <PunchedByLines row={row} />
 
                   {/* Expandable toggle for GPS & notes */}
                   <div>
@@ -493,6 +517,7 @@ export default function AdminAttendancePage() {
                               <span className="text-slate-400">→</span>
                               <span>{row.clockOutTime}</span>
                             </div>
+                            <PunchedByLines row={row} />
                           </TableCell>
                           <TableCell>
                             <span className="text-xs font-semibold tabular-nums text-slate-900">

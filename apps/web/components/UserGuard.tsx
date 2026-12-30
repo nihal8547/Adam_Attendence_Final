@@ -4,6 +4,7 @@ import React, { ReactNode, useEffect } from "react";
 import { useAuth } from "../providers/AuthProvider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { homeFor } from "../lib/home";
 
 interface UserGuardProps {
   children: ReactNode;
@@ -120,11 +121,7 @@ export default function UserGuard({ children, allowedRoles }: UserGuardProps) {
         </p>
         <Link
           href={
-            user.role === "ADMIN"
-              ? "/admin"
-              : user.role === "DRIVER"
-              ? "/driver"
-              : "/employee"
+            homeFor(user.role)
           }
           className="primary-btn"
         >

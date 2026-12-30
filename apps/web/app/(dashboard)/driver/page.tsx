@@ -19,6 +19,7 @@ import {
   ArrowRight,
   MapPin,
   Navigation,
+  ScanLine,
 } from "lucide-react";
 
 export default function DriverPortalPage() {
@@ -124,11 +125,18 @@ export default function DriverPortalPage() {
             </Badge>
           }
           actions={
+            <>
+            <Link href="/scan">
+              <Button variant="primary" size="sm" icon={<ScanLine size={14} />}>
+                Scan Attendance
+              </Button>
+            </Link>
             <Link href="/driver/attendance">
               <Button variant="secondary" size="sm" icon={<Calendar size={14} />}>
                 Driver Attendance Log
               </Button>
             </Link>
+            </>
           }
         />
 

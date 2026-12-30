@@ -3,6 +3,7 @@ import {
   createJob, 
   getJobs, 
   createJobSchema,
+  updateJobSchema,
   getMyJobs,
   getJobDetails,
   updateJobStatus,
@@ -31,7 +32,7 @@ router.get("/:id", authenticate, getJobDetails);
 router.patch("/:id/status", authenticate, updateJobStatus);
 
 // Edit an entire job
-router.put("/:id", authenticate, requireRole(["ADMIN", "SUPERVISOR"]), updateJob);
+router.put("/:id", authenticate, requireRole(["ADMIN", "SUPERVISOR"]), validate(updateJobSchema), updateJob);
 
 // Delete a job
 router.delete("/:id", authenticate, requireRole(["ADMIN"]), deleteJob);

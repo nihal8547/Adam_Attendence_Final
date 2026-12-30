@@ -3,6 +3,12 @@ import { prisma } from "../config/prisma";
 import { z } from "zod";
 import { dispatchWebhook } from "../services/webhook.service";
 
+const radiusMeters = z.number().int().min(30, "The radius must be at least 30 metres").max(5000, "The radius can be at most 5000 metres");
+
+export const updateJobSchema = z.object({
+  body: z.object({ radiusMeters: radiusMeters.optional() }).passthrough(),
+});
+
 export const createJobSchema = z.object({
   body: z.object({
     title: z.string().min(1, "Title is required"),
@@ -14,13 +20,14 @@ export const createJobSchema = z.object({
     locationName: z.string().optional(),
     latitude: z.number().optional(),
     longitude: z.number().optional(),
+    radiusMeters: radiusMeters.optional(),
     assignedUserIds: z.array(z.string()).optional(),
   }),
 });
 
 export const createJob = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { title, description, priority, startDate, dueDate, jobNumber, locationName, latitude, longitude, assignedUserIds } = req.body;
+    const { title, description, priority, startDate, dueDate, jobNumber, locationName, latitude, longitude, radiusMeters, assignedUserIds } = req.body;
     // @ts-ignore
     const userId = req.user.id;
 
@@ -35,6 +42,7 @@ export const createJob = async (req: Request, res: Response, next: NextFunction)
         locationName: locationName || null,
         latitude: latitude != null && latitude !== "" ? parseFloat(latitude.toString()) : null,
         longitude: longitude != null && longitude !== "" ? parseFloat(longitude.toString()) : null,
+        radiusMeters,
         createdById: userId,
       }
     });
@@ -372,7 +380,7 @@ export const assignJob = async (req: Request, res: Response, next: NextFunction)
 export const updateJob = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = req.params.id as string;
-    const { title, description, priority, startDate, dueDate, jobNumber, locationName, latitude, longitude, assignedUserIds } = req.body;
+    const { title, description, priority, startDate, dueDate, jobNumber, locationName, latitude, longitude, radiusMeters, assignedUserIds } = req.body;
 
     // Update basic details
     const updatedJob = await prisma.job.update({
@@ -385,6 +393,7 @@ export const updateJob = async (req: Request, res: Response, next: NextFunction)
         dueDate: dueDate ? new Date(dueDate) : null,
         jobNumber,
         locationName,
+        radiusMeters,
         latitude: latitude !== undefined ? (latitude != null && latitude !== "" ? parseFloat(latitude.toString()) : null) : undefined,
         longitude: longitude !== undefined ? (longitude != null && longitude !== "" ? parseFloat(longitude.toString()) : null) : undefined
       }

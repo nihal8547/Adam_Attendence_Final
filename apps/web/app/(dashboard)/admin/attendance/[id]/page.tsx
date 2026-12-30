@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import api from "../../../../../lib/api";
+import { PunchedBy, punchedByText } from "../../../../../lib/attendanceQr";
 import UserGuard from "../../../../../components/UserGuard";
 import { PageHeader } from "../../../../../components/ui/PageHeader";
 import { StatCard } from "../../../../../components/ui/StatCard";
@@ -38,6 +39,8 @@ type TimecardRow = {
   date: string;
   checkin: string;
   checkout: string;
+  checkinBy?: PunchedBy;
+  checkoutBy?: PunchedBy;
   workHours: string;
   overtime: string;
   note: string;
@@ -54,6 +57,12 @@ type DetailsData = {
   };
   timecard: TimecardRow[];
 };
+
+/** Who made the punch, when it was not the person themselves. */
+function By({ by }: { by?: PunchedBy }) {
+  const text = punchedByText(by);
+  return text ? <span className="block text-[11px] text-slate-500">by {text}</span> : null;
+}
 
 export default function AttendanceDetailsPage() {
   const params = useParams();
@@ -240,10 +249,12 @@ export default function AttendanceDetailsPage() {
                       <div>
                         <span className="text-slate-400 text-[11px] block">Check-in</span>
                         <span className="font-semibold text-slate-900 tabular-nums">{row.checkin}</span>
+                        <By by={row.checkinBy} />
                       </div>
                       <div>
                         <span className="text-slate-400 text-[11px] block">Check-out</span>
                         <span className="font-semibold text-slate-900 tabular-nums">{row.checkout}</span>
+                        <By by={row.checkoutBy} />
                       </div>
                       <div>
                         <span className="text-slate-400 text-[11px] block">Work Hours</span>
@@ -298,11 +309,13 @@ export default function AttendanceDetailsPage() {
                             <span className="text-xs font-semibold tabular-nums text-slate-900">
                               {row.checkin}
                             </span>
+                            <By by={row.checkinBy} />
                           </TableCell>
                           <TableCell>
                             <span className="text-xs font-semibold tabular-nums text-slate-900">
                               {row.checkout}
                             </span>
+                            <By by={row.checkoutBy} />
                           </TableCell>
                           <TableCell>
                             <span className="text-xs font-semibold tabular-nums text-slate-900">

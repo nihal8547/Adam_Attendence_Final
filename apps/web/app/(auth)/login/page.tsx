@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import api from "../../../lib/api";
 import { useAuth } from "../../../providers/AuthProvider";
 import { useRouter } from "next/navigation";
+import { homeFor } from "../../../lib/home";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Badge } from "../../../components/ui/Badge";
@@ -14,8 +15,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const router = useRouter();
+
+  // The installed app always opens here, also when someone is already signed in.
+  useEffect(() => {
+    if (!user) return;
+    if (navigator.onLine) router.replace(homeFor(user.role));
+    else window.location.replace("/my-qr");
+  }, [user, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,12 +34,6 @@ export default function LoginPage() {
       const response = await api.post("/auth/login", { email, password });
       const { token, user } = response.data;
       login(token, user);
-
-      if (user.role === "ADMIN" || user.role === "SUPERVISOR") {
-        router.push("/admin");
-      } else {
-        router.push("/employee");
-      }
     } catch (err: any) {
       setError(err.response?.data?.error || "Invalid email or password");
     } finally {

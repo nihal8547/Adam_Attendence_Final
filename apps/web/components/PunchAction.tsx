@@ -311,14 +311,16 @@ export default function PunchAction({ userId }: { userId: string }) {
       // Check geofence distance if not overridden
       if (!overrideGeofence && expectedLat !== null && expectedLng !== null) {
         const dist = Math.round(getDistance(latitude, longitude, expectedLat, expectedLng));
-        if (dist > 1000) {
+        const radius = selectedJob?.radiusMeters ?? 1000;
+        if (dist > radius) {
           setGeofenceDistance(dist);
           setPendingPunchData({
             targetSiteId,
             siteName,
             latitude,
             longitude,
-            selectedJob
+            selectedJob,
+            radius
           });
           setConfirmStage("GEOFENCE_ALERT");
           return;
@@ -604,7 +606,7 @@ export default function PunchAction({ userId }: { userId: string }) {
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
                   <p className="leading-relaxed">
                     You are <b>{geofenceDistance.toLocaleString()}m</b> away from{" "}
-                    <b>{pendingPunchData?.siteName}</b> (standard allowed radius: 1,000m).
+                    <b>{pendingPunchData?.siteName}</b> (allowed radius: {pendingPunchData?.radius?.toLocaleString()}m).
                   </p>
                   <p className="text-[11px] text-amber-800">
                     If you are working remotely or on a dispatch call, you may proceed. This record will be marked as an <b>Off-Site Punch</b>.
@@ -782,7 +784,7 @@ export default function PunchAction({ userId }: { userId: string }) {
                   {/* Geofence notice */}
                   <div className="flex items-center gap-2 text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">
                     <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
-                    <span>Device GPS coordinates will be verified against authorized 1,000m site perimeter.</span>
+                    <span>Device GPS coordinates will be verified against the radius set for this site.</span>
                   </div>
 
                   {/* Actions */}
