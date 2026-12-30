@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: adam_attendance
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5433:5432"]
+    volumes: [attendance_pgdata:/var/lib/postgresql/data]
+  api:
+    build: ./apps/api
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/adam_attendance
+      PORT: 4000
+      JWT_SECRET: change-me
+    ports: ["4000:4000"]
+    depends_on: [postgres]
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    ports: ["3000:3000"]
+    depends_on: [api]
+volumes:
+  attendance_pgdata:

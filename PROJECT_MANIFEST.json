@@ -1,0 +1,28 @@
+{
+  "project": "Adam Attendance",
+  "architecture": "Ares ERP style monorepo",
+  "frontend": "Next.js App Router + responsive UI",
+  "backend": "Node.js/Express + Prisma",
+  "database": "PostgreSQL",
+  "roles": [
+    "ADMIN",
+    "SUPERVISOR",
+    "DRIVER",
+    "EMPLOYEE"
+  ],
+  "views_from_report": 17,
+  "ui_status": "All reported dashboard routes have a shared sidebar/topbar shell and dedicated UI screens; /jobs/demo added to prevent demo action 404s.",
+  "domains": [
+    "Authentication",
+    "Attendance",
+    "Location",
+    "Jobs",
+    "Assignments",
+    "HVAC Checklist",
+    "Fire Protection Checklist",
+    "Complaints",
+    "Files",
+    "Users",
+    "Reports"
+  ]
+}

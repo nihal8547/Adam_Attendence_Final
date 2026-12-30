@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-attendance}
+      POSTGRES_USER: ${POSTGRES_USER:-adam}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adam_secure_password123}
+    ports:
+      - "127.0.0.1:5411:5432"
+    volumes:
+      - attendance_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-adam} -d ${POSTGRES_DB:-attendance}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://adam:adam_secure_password123@postgres:5432/attendance?schema=public}
+      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_key_for_adam_attendance}
+      PORT: 4000
+    ports:
+      - "4101:4000"
+    volumes:
+      - attendance_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-/api}
+        - NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api}
+      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
+      API_INTERNAL_URL: http://api:4000
+    ports:
+      - "3101:3000"
+    depends_on:
+      - api
+
+volumes:
+  attendance_pgdata:
+  attendance_uploads:

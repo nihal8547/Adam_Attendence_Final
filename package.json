@@ -1,0 +1,5 @@
+{
+  "name":"adam-attendance","packageManager":"npm@11.7.0","private":true,"workspaces":["apps/*","packages/*"],
+  "scripts":{"dev":"turbo dev","build":"turbo build","lint":"turbo lint","test":"turbo test","db:generate":"npm --workspace apps/api run prisma:generate","db:migrate":"npm --workspace apps/api run prisma:migrate","db:seed":"npm --workspace apps/api run prisma:seed"},
+  "devDependencies":{"turbo":"^2.5.6"}
+}
